@@ -1,23 +1,34 @@
-# IELTS Listening PWA – Hướng dẫn
+# IELTS TRAINING – Hướng dẫn (bản v3)
 
 ## Cấu trúc thư mục
 ```
-ielts-listening-pwa/
-├── index.html        giao diện
-├── style.css         kiểu dáng
-├── app.js            logic + Firebase + hàng đợi offline + tự cập nhật (cấu hình Firebase ở ĐẦU PHẦN PWA)
-├── manifest.json     khai báo cài đặt ứng dụng
-├── sw.js             Service Worker (số phiên bản nằm ở dòng 2)
-├── icons/            icon-192.png, icon-512.png, icon-maskable-512.png
-└── audio/L-P1-L1.mp3
+├── index.html · style.css · app.js     giao diện + logic chung cho mọi bài
+├── firebase-config.js                   cấu hình Firebase (CHỈ dán ở file này)
+├── admin.html                           trang xem kết quả học viên
+├── manifest.json · sw.js                cài đặt app + cập nhật tự động (số phiên bản ở dòng 2 của sw.js)
+├── lessons/
+│   ├── index.json                       DANH MỤC bài (thêm bài mới = thêm 1 dòng ở đây)
+│   ├── listening-p1-l1.json             1 file = 1 bài
+│   └── reading-p1-l1.json
+├── audio/L-P1-L1.mp3                    audio của bài Listening
+└── icons/
 ```
-Thử trên máy: mở Terminal trong thư mục, chạy `python3 -m http.server 8000`, vào `http://localhost:8000`.
-(Không mở bằng cách bấm đúp file: Service Worker chỉ chạy trên https hoặc localhost.)
 
-## Phần 1. Tạo Firebase miễn phí và lấy firebaseConfig
-1. Vào https://console.firebase.google.com, đăng nhập Gmail, bấm **Create a project** (Thêm dự án), đặt tên (vd `ielts-listening`), tắt Google Analytics, bấm **Create project**.
-2. Menu trái: **Build → Firestore Database → Create database**. Chọn vị trí gần nhất (vd `asia-southeast1` Singapore), chọn **Production mode**, bấm **Enable**.
-3. Tab **Rules**, xóa nội dung cũ, dán đoạn dưới rồi bấm **Publish**. Đoạn này cho học sinh **chỉ ghi được**, chỉ bạn (đăng nhập console) mới đọc được:
+## A. Nâng cấp từ bản v2 lên v3 (làm 1 lần)
+1. Giải nén gói mới. **Trước khi upload**, mở file `app.js` CŨ của bạn (bản đã dán firebaseConfig), copy khối `const firebaseConfig = { ... };`.
+2. Mở `firebase-config.js` MỚI, thay 6 dòng `DÁN_...` bằng giá trị trong khối vừa copy (giữ nguyên `window.FIREBASE_CONFIG = {` ở đầu và `};` ở cuối). Từ nay file này không bị ghi đè khi bạn cập nhật code.
+3. Vào bên trong thư mục, Ctrl+A, kéo thả toàn bộ lên GitHub (ghi đè file cũ) → Commit.
+4. Làm tiếp Phần B (Rules + tài khoản quản trị) để xem được kết quả.
+
+## B. Xem kết quả học viên (trang quản trị)
+Dữ liệu vẫn nằm trong Firestore, nhưng giờ bạn xem bằng trang `admin.html`:
+`https://swtobiven7-collab.github.io/IELTS-TRAINING/admin.html`
+(bảng học viên + điểm từng bài + nhật ký từng thao tác + xuất CSV mở bằng Excel).
+
+Thiết lập 1 lần (để chỉ mình bạn đọc được dữ liệu):
+1. Firebase console → **Build → Authentication → Get started → Sign-in method → Email/Password → Enable → Save**.
+2. Tab **Users → Add user**: nhập email và mật khẩu của riêng bạn (đây là tài khoản quản trị).
+3. **Firestore Database → Rules**, thay toàn bộ bằng đoạn dưới (đổi `EMAIL_CUA_BAN@gmail.com` thành đúng email ở bước 2), bấm **Publish**:
 ```
 rules_version = '2';
 service cloud.firestore {
@@ -26,38 +37,38 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasAll(['uid','name','type','ts'])
                     && request.resource.data.name is string && request.resource.data.name.size() <= 60
                     && request.resource.data.type is string;
-      allow read, update, delete: if false;
+      allow read: if request.auth != null && request.auth.token.email == 'EMAIL_CUA_BAN@gmail.com';
+      allow update, delete: if false;
     }
   }
 }
 ```
-4. Bấm biểu tượng bánh răng cạnh **Project Overview → Project settings**. Kéo xuống **Your apps**, bấm biểu tượng web **`</>`**, đặt tên app, bấm **Register app** (không cần Firebase Hosting).
-5. Màn hình hiện đoạn `const firebaseConfig = { apiKey: ..., authDomain: ..., projectId: ..., storageBucket: ..., messagingSenderId: ..., appId: ... };`. Sao chép **phần trong ngoặc nhọn**.
-6. Mở `app.js`, tìm dòng `DÁN firebaseConfig CỦA BẠN VÀO ĐÂY`, thay 6 dòng `DÁN_...` bằng giá trị vừa sao chép. (apiKey của Firebase web không phải bí mật; việc bảo mật nằm ở Rules ở bước 3.)
-7. **Xem dữ liệu:** Firebase console → **Firestore Database → Data → collection `events`**. Mỗi thao tác là một dòng: `name` (tên đăng nhập), `uid` (mã thiết bị), `type` (loại thao tác), `data` (chi tiết, vd đáp án và điểm), `ts` (giờ trên máy học sinh), `serverTs` (giờ máy chủ), `ver` (phiên bản app). Dùng nút lọc (Filter) theo `name` để xem từng học sinh.
+4. Mở `admin.html`, đăng nhập bằng email và mật khẩu đó. Nếu báo `auth/unauthorized-domain`, vào Authentication → Settings → **Authorized domains → Add domain**, thêm `swtobiven7-collab.github.io`.
 
-Các loại `type`: login, mode, step, card_flip, quiz_answer, quiz_done, dictation_play, dictation_input, dictation_check, answer_input, ielts_submit, ielts_reset, audio_play, audio_pause.
-Gói Spark miễn phí cho khoảng 20.000 lượt ghi/ngày. Nếu lớp đông, hãy bớt các sự kiện nhiều (audio_play/pause, card_flip) trong phần "Ghi nhận thao tác" của app.js.
+Lưu ý: mỗi lần bấm "Tải lại" trang quản trị đọc tối đa số thao tác bạn chọn (200–2000) và tính vào hạn mức đọc miễn phí (khoảng 50.000/ngày). Học viên không đọc được dữ liệu của nhau.
 
-## Phần 2. Đưa lên hosting miễn phí
-**Cách A: GitHub Pages**
-1. Tạo tài khoản https://github.com, bấm **New repository**, đặt tên (vd `ielts-listening`), chọn **Public**, bấm **Create**.
-2. Bấm **uploading an existing file**, kéo thả **toàn bộ nội dung** thư mục (gồm cả `icons`, `audio`), bấm **Commit changes**.
-3. **Settings → Pages → Branch: `main`, thư mục `/ (root)` → Save**. Sau 1–2 phút, link có dạng `https://TENBAN.github.io/ielts-listening/`.
+## C. Thêm bài mới (Listening hoặc Reading)
+Mỗi bài là 1 file `.json` trong `lessons/` (+ 1 file mp3 trong `audio/` nếu là Listening). **Bạn chỉ cần gửi tài liệu cho Claude** (đề, đáp án, transcript hoặc bài đọc, file mp3), Claude sẽ tạo sẵn:
+- `lessons/<ten-bai>.json`
+- `audio/<ten>.mp3` (nếu có)
+- `lessons/index.json` đã thêm dòng cho bài mới
 
-**Cách B: Vercel**
-1. Làm bước 1–2 ở trên để có repo GitHub. Vào https://vercel.com, đăng nhập bằng GitHub.
-2. **Add New → Project →** chọn repo → **Framework Preset: Other** → **Deploy**. Mỗi lần bạn đẩy code lên GitHub, Vercel tự triển khai lại.
+Bạn làm 2 bước:
+1. Upload các file đó vào đúng thư mục trên GitHub (Add file → Upload files; với file trong thư mục con, kéo cả thư mục `lessons` hoặc `audio` vào), Commit.
+2. Mở `sw.js`, tăng số phiên bản (`v3` → `v4`), Commit.
 
-Mở link bằng Chrome/Edge trên máy tính, bấm biểu tượng **Cài đặt** ở thanh địa chỉ (hoặc menu ⋮ → Cài đặt ứng dụng) để cài thành app chạy cửa sổ riêng. Trên điện thoại: **Thêm vào màn hình chính**.
+Người dùng mở app sẽ tự nhận bài mới và tải sẵn để dùng offline. Nếu đổi nội dung bài cũ thì chỉ cần thay file `.json` rồi tăng phiên bản.
 
-## Phần 3. Quy trình 2 bước để cập nhật
-1. Sửa code (vd `index.html`, `app.js`...), **và đổi số phiên bản** ở dòng 2 của `sw.js`: `const VERSION = 'v1';` thành `'v2'` (lần sau `v3`...).
-2. Đẩy lên: trên GitHub bấm file → biểu tượng bút chì (hoặc **Add file → Upload files**) → **Commit changes**. Hosting tự cập nhật.
+Mẫu dòng trong `lessons/index.json`:
+`{"id":"reading-p1-l2","type":"reading","title":"Reading · Passage 1 · Lesson 2","desc":"Tên chủ đề","file":"lessons/reading-p1-l2.json"}`
+(Listening thêm `"audio":"audio/ten-file.mp3"`. `id` phải trùng `id` trong file bài và không đổi về sau.)
 
-Điều gì xảy ra với người dùng: khi mở app, khi quay lại tab, và mỗi 5 phút, app kiểm tra `sw.js`. Thấy số phiên bản mới, nó tải bản mới, xóa cache cũ và tự tải lại trang. Bài đang làm dở được lưu nháp nên không mất. Nếu học sinh đang nghe audio thì hiện nút "Cập nhật ngay" thay vì tải lại đột ngột. Nếu quên đổi số phiên bản, người dùng online vẫn nhận mã mới (mã nguồn tải ưu tiên từ mạng) nhưng cache cũ không được dọn, nên hãy luôn tăng số.
+## D. Cập nhật code về sau (2 bước)
+1. Sửa file và đổi `VERSION` ở dòng 2 của `sw.js`.
+2. Commit lên GitHub. Người dùng tự nhận bản mới khi mở app, khi quay lại tab, hoặc mỗi 5 phút; bài đang làm dở được lưu nháp.
 
-Nếu thay file audio, hãy **đặt tên file mới** (vd `L-P1-L2.mp3`) và cập nhật tên trong `sw.js` và `app.js`, vì audio được giữ lại trong máy và không tải lại.
+## E. Các loại dữ liệu ghi nhận (`type`)
+open_lesson, login, mode, step, card_flip, quiz_answer, quiz_done, dictation_play, dictation_input, dictation_check, answer_input, ielts_submit, ielts_reset, audio_play, audio_pause. Trường `lesson` cho biết bài nào.
 
-## Offline
-Sau lần mở đầu tiên có mạng, app (cả audio) chạy được khi mất mạng. Thao tác lúc offline lưu trong máy (nhãn góc trên: "Offline · n chờ gửi") và tự gửi về Firestore khi có mạng lại. Mỗi sự kiện có mã riêng nên gửi lại không bị trùng.
+## F. Đổi tên app
+Tên hiển thị nằm ở `index.html` (thẻ `<title>` và `<h1>`) và `manifest.json` (`name`, `short_name`). Máy đã cài app bản cũ có thể giữ tên cũ trên biểu tượng cho đến khi gỡ và cài lại.

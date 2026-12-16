@@ -1,58 +1,34 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IELTS Listening – Lesson 1</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#367b5b">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css">
-</head><body>
-<header class="top"><div class="brand"><div class="mk">L</div><div><h1>IELTS Listening Practice</h1><p>Lesson 1 · Section 1 · Social programme</p></div></div>
-<div class="hd"><span class="st" id="st"></span><button class="who" id="un" onclick="askName()" title="Đổi tên đăng nhập"></button><nav class="sw"><button class="on" id="t-vocab" onclick="mode('vocab')">✦ Học Vocabulary</button><button id="t-ex" onclick="mode('ex')">▤ Làm bài tập</button></nav></div></header>
+<title>IELTS TRAINING</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#367b5b">
+<link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="top">
+<div class="brand" onclick="goHome()" style="cursor:pointer"><div class="mk">IT</div><div><h1>IELTS TRAINING</h1><p id="sub">Thư viện bài học</p></div></div>
+<div class="hd"><span class="st" id="st"></span><button class="who" id="un" onclick="askName()" title="Đổi tên đăng nhập"></button>
+<nav class="sw hid" id="nav"><button class="on" id="t-vocab" onclick="mode('vocab')">✦ Học Vocabulary</button><button id="t-ex" onclick="mode('ex')">▤ Làm bài tập</button></nav></div></header>
 <main>
-<section id="vocab">
-<h2>Từ vựng giúp bắt được đáp án</h2><p class="sub">Mỗi từ được chọn từ câu nghe chứa đáp án (hoặc ngay trước nó), nên nghe được từ này là biết đáp án sắp xuất hiện.</p>
+<section id="home"><h2>Thư viện bài học</h2><p class="sub">Chọn một bài để bắt đầu.</p><div class="steps" id="flt"></div><div class="lib" id="lib"></div></section>
+<section id="lesson" class="hid">
+<button class="btn gh sm" onclick="goHome()" style="margin-bottom:14px">← Thư viện bài</button>
+<div id="vocab"><h2 id="lt"></h2><p class="sub">Học từ trước để dễ tìm đáp án khi làm bài.</p>
 <div class="grid"><div class="panel"><h3>Flashcards</h3>
-<div class="tool"><input id="sq" type="search" placeholder="Tìm từ vựng..." oninput="list()"><select id="tf" onchange="list()"><option value="all">Tất cả từ loại</option><option value="n">Noun</option><option value="v">Verb</option><option value="adj">Adjective</option><option value="p">Phrase</option></select></div>
+<div class="tool"><input id="sq" type="search" placeholder="Tìm từ vựng..." oninput="list()"><select id="tf" onchange="list()"><option value="all">Tất cả từ loại</option><option value="n">Noun</option><option value="v">Verb</option><option value="adj">Adjective</option><option value="adv">Adverb</option><option value="p">Phrase</option></select></div>
 <div class="fw"><div class="fc" id="fc" tabindex="0" role="button" aria-label="Thẻ từ vựng, nhấn để lật" onclick="flip()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();flip()}">
 <div class="face"><h4 id="cw"></h4><i id="ct"></i></div><div class="face bk"><p class="m" id="cm"></p><p class="e" id="ce"></p><span class="chip" id="cq"></span></div></div></div>
 <div class="ctl"><button class="ib" onclick="mv(-1)" aria-label="Từ trước">←</button><span id="cn"></span><button class="ib" onclick="mv(1)" aria-label="Từ tiếp theo">→</button></div></div>
 <div class="panel"><h3>Danh sách từ <span class="pc" id="wc"></span></h3><div class="wl" id="wl"></div></div></div>
-<div class="panel"><h3>Bản đồ paraphrase: đề bài → bài nghe</h3><table class="pm" id="pm"></table></div>
+<div class="panel" id="pmw"><h3>Bản đồ paraphrase: đề bài → bài nghe</h3><table class="pm" id="pm"></table></div></div>
+<div id="ex" class="hid"><h2>Làm bài tập</h2><p class="sub">Đi theo thứ tự các bước bên dưới.</p>
+<div class="steps"><button class="on" id="b1" onclick="step(1)">1 · Trắc nghiệm từ vựng</button><button id="b2" onclick="step(2)">2 · Dictation</button><button id="b3" onclick="step(3)"></button></div>
+<div id="s1" class="panel"><h3>Chọn đáp án đúng</h3><div id="qb"></div><div id="qr" class="hid row" style="margin-top:14px"><span class="score" id="qsc"></span><button class="btn gh" onclick="newQuiz()">Làm 10 câu mới</button><button class="btn" onclick="step(hasD?2:3)">Bước tiếp theo</button></div></div>
+<div id="s2" class="panel hid"><h3>Nghe và chép lại</h3><p class="sub">Bấm nghe (có thể nghe lại và nghe chậm), gõ lại câu bạn nghe được rồi bấm Kiểm tra. Từ đỏ là từ bạn bỏ sót hoặc sai.</p><div id="db"></div><div class="row" style="margin-top:14px"><button class="btn" onclick="step(3)">Sang bài kiểm tra</button></div></div>
+<div id="s3" class="hid"></div></div>
 </section>
-
-<section id="ex" class="hid">
-<h2>Làm bài tập</h2><p class="sub">Đi theo thứ tự: ôn từ, chép chính tả, rồi làm bài IELTS.</p>
-<div class="steps"><button class="on" id="b1" onclick="step(1)">1 · Trắc nghiệm từ vựng</button><button id="b2" onclick="step(2)">2 · Dictation</button><button id="b3" onclick="step(3)">3 · Bài IELTS (Q1–10)</button></div>
-
-<div id="s1" class="panel"><h3>Chọn đáp án đúng</h3><div id="qb"></div><div id="qr" class="hid row" style="margin-top:14px"><span class="score" id="qsc"></span><button class="btn gh" onclick="newQuiz()">Làm 10 câu mới</button><button class="btn" onclick="step(2)">Sang Dictation</button></div></div>
-
-<div id="s2" class="panel hid"><h3>Nghe và chép lại</h3><p class="sub">Bấm nghe (có thể nghe lại và nghe chậm), gõ lại câu bạn nghe được rồi bấm Kiểm tra. Từ đỏ là từ bạn bỏ sót hoặc sai.</p><div id="db"></div><div class="row" style="margin-top:14px"><button class="btn" onclick="step(3)">Sang bài IELTS</button></div></div>
-
-<div id="s3" class="hid">
-<div class="panel"><h3>SECTION 1 · Questions 1–10</h3><div class="ins">Bài nghe chỉ phát <b>một lần</b>, hãy vừa nghe vừa làm. Mỗi đáp án viết <b>NO MORE THAN THREE WORDS AND/OR A NUMBER</b>.</div>
-<audio id="aud" controls preload="auto"></audio><p class="pc" id="am"></p>
-<div class="row"><button class="btn gh sm" onclick="seek(0)">Từ đầu</button><button class="btn gh sm" onclick="seek(118)">Câu 1–4</button><button class="btn gh sm" onclick="seek(240)">Câu 5–10</button></div></div>
-<div class="panel" id="form">
-<h3>Questions 1–4 · Complete the notes below</h3>
-<table class="nt"><tr><th colspan="2">NOTES ON SOCIAL PROGRAMME</th></tr>
-<tr><td><i>Example</i> Number of trips per month</td><td><i>Answer:</i> <b>5</b></td></tr>
-<tr><td colspan="2"><b>Visit places which have:</b> historical interest; good {1}; {2}<br><b>Cost:</b> between £5.00 and £15.00 per person<br><b>Note:</b> special trips organised for groups of {3} people<br><b>Time:</b> departure 8.30 a.m., return 6.00 p.m.<br><b>To reserve a seat:</b> sign name on the {4} 3 days in advance</td></tr></table>
-<h3 style="margin-top:22px">Questions 5–10 · Complete the table below</h3>
-<div class="scroll"><table class="nt"><tr><th colspan="4">WEEKEND TRIPS</th></tr><tr><th>Place</th><th>Date</th><th>Number of seats</th><th>Optional extra</th></tr>
-<tr><td>St Ives</td><td>{5}</td><td>16</td><td>Hepworth Museum</td></tr><tr><td>London</td><td>16th February</td><td>45</td><td>{6}</td></tr>
-<tr><td>{7}</td><td>3rd March</td><td>18</td><td>S.S. <i>Great Britain</i></td></tr><tr><td>Salisbury</td><td>18th March</td><td>50</td><td>Stonehenge</td></tr>
-<tr><td>Bath</td><td>23rd March</td><td>16</td><td>{8}</td></tr>
-<tr><td colspan="4"><b>For further information:</b> Read the {9} or see Social Assistant: Jane {10}</td></tr></table></div>
-<div class="row" style="margin-top:16px"><button class="btn" id="sb" onclick="submitT()">Nộp bài</button><button class="btn gh" onclick="resetT()">Làm lại</button><span class="pc" id="pg">0 / 10 câu đã trả lời</span></div>
-<div id="rs" class="hid" style="margin-top:16px"><div class="row"><h3 style="margin:0">Kết quả</h3><span class="score" id="sc"></span></div><div id="rv"></div></div>
-</div></div>
-</section>
-<p class="fn" id="ver"></p>
-<p class="fn">Lưu ý: file ghi âm đọc tên là “Yentaub”, đáp án gốc là “Yentob”; trang này chấp nhận cả hai cách viết.</p>
-</main>
+<p class="fn" id="ver"></p></main>
 <div class="ov hid" id="login"><form onsubmit="return doLogin(event)"><h2>Chào mừng bạn</h2><p class="sub">Nhập tên đăng nhập hoặc họ tên để giáo viên theo dõi tiến trình học.</p><label for="ln">Tên đăng nhập / Họ tên</label><input id="ln" maxlength="60" autocomplete="name" required><button class="btn" type="submit">Bắt đầu học</button></form></div>
 <div class="upd hid" id="upd">Có phiên bản mới <button onclick="location.reload()">Cập nhật ngay</button></div>
+<script src="firebase-config.js"></script>
 <script src="app.js"></script>
 </body></html>
-

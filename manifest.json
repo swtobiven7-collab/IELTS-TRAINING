@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "IELTS Listening Practice",
-  "short_name": "IELTS Listening",
-  "description": "Luyện IELTS Listening: học từ vựng, dictation và làm bài theo format IELTS.",
+  "name": "IELTS TRAINING",
+  "short_name": "IELTS Training",
+  "description": "Luyện IELTS: thư viện bài Listening và Reading, học từ vựng, dictation và làm bài theo format IELTS.",
   "lang": "vi",
   "start_url": "./index.html",
   "scope": "./",

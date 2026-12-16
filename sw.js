@@ -1,16 +1,20 @@
 /* ===== TĂNG SỐ PHIÊN BẢN NÀY MỖI LẦN BẠN SỬA CODE (v1 -> v2 -> v3...) ===== */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE_NAME = 'ielts-listening-' + VERSION;   // bộ nhớ đệm của giao diện/mã (đổi theo phiên bản)
 const KEEP = 'ielts-keep';                         // audio + thư viện Firebase: giữ lại, không tải lại mỗi lần cập nhật
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
-const AUDIO = ['audio/L-P1-L1.mp3'];
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'firebase-config.js', 'manifest.json', 'lessons/index.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE_NAME);
     await c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })));
-    const k = await caches.open(KEEP);
-    for (const a of AUDIO) { if (!(await k.match(a))) { try { await k.add(a); } catch (_) {} } }
+    try {   // tải sẵn mọi bài trong danh mục (và audio) để dùng được khi offline
+      const cat = await (await fetch('lessons/index.json', { cache: 'reload' })).json(), k = await caches.open(KEEP);
+      for (const l of cat.lessons) {
+        await c.add(new Request(l.file, { cache: 'reload' }));
+        if (l.audio && !(await k.match(l.audio))) await k.add(l.audio);
+      }
+    } catch (_) {}
     await self.skipWaiting();                      // kích hoạt bản mới ngay, không chờ đóng tab
   })());
 });

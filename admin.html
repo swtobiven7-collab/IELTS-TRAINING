@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IELTS TRAINING · Quản trị</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+<style>.t{width:100%;border-collapse:collapse;font-size:13px}.t th,.t td{border-bottom:1px solid #eef1f0;padding:8px 6px;text-align:left;vertical-align:top}.t th{color:var(--ink);background:#eff8f2;position:sticky;top:0}.t tr.cl{cursor:pointer}.t tr.cl:hover{background:#f6faf8}.scr{max-height:520px;overflow:auto}</style></head><body>
+<header class="top"><div class="brand"><div class="mk">IT</div><div><h1>IELTS TRAINING · Quản trị</h1><p>Theo dõi kết quả học viên</p></div></div><div class="hd"><span class="who" id="me"></span><button class="btn gh sm hid" id="out">Đăng xuất</button></div></header>
+<main>
+<div class="panel" id="lg"><h3>Đăng nhập quản trị</h3><div class="tool"><input id="em" type="email" placeholder="Email quản trị" autocomplete="username"><input id="pw" type="password" placeholder="Mật khẩu" autocomplete="current-password"><button class="btn" id="go">Đăng nhập</button></div><p class="pc" id="msg"></p></div>
+<div id="dash" class="hid">
+<div class="panel"><div class="tool"><select id="lim"><option>200</option><option selected>500</option><option>1000</option><option>2000</option></select><select id="fl"><option value="">Tất cả bài</option></select><input id="fs" placeholder="Lọc theo tên học viên"><button class="btn sm" id="rl">Tải lại</button><button class="btn gh sm" id="csv">Xuất CSV</button></div><p class="pc" id="info"></p></div>
+<div class="panel"><h3>Học viên <span class="pc">(bấm vào một dòng để xem nhật ký của học viên đó)</span></h3><div class="scr"><table class="t" id="tu"></table></div></div>
+<div class="panel"><h3>Nhật ký thao tác (mới nhất trước)</h3><div class="scr"><table class="t" id="tl"></table></div></div>
+</div></main>
+<script src="firebase-config.js"></script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,collection,query,orderBy,limit,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),fmt=t=>new Date(t).toLocaleString('vi-VN');
+const app=initializeApp(window.FIREBASE_CONFIG),auth=getAuth(app),db=getFirestore(app);let E=[],F=[];
+$('#go').onclick=async()=>{$('#msg').textContent='';try{await signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value)}catch(e){$('#msg').textContent='Đăng nhập thất bại ('+e.code+')'}};
+$('#out').onclick=()=>signOut(auth);$('#rl').onclick=load;$('#fl').onchange=render;$('#fs').oninput=render;
+onAuthStateChanged(auth,u=>{$('#lg').classList.toggle('hid',!!u);$('#dash').classList.toggle('hid',!u);$('#out').classList.toggle('hid',!u);$('#me').textContent=u?u.email:'';if(u)load()});
+async function load(){$('#info').textContent='Đang tải...';try{const s=await getDocs(query(collection(db,'events'),orderBy('ts','desc'),limit(+$('#lim').value)));E=s.docs.map(d=>d.data());const cur=$('#fl').value;$('#fl').innerHTML='<option value="">Tất cả bài</option>'+[...new Set(E.map(e=>e.lesson))].map(l=>'<option>'+esc(l)+'</option>').join('');$('#fl').value=cur;render()}catch(e){$('#info').textContent='Không đọc được dữ liệu ('+e.code+'). Kiểm tra Rules và email quản trị trong Rules.'}}
+function sum(e){const d=e.data||{};switch(e.type){case'login':return'Đăng nhập';case'open_lesson':return'Mở bài: '+d.title;case'mode':return'Chế độ: '+d.mode;case'step':return'Chuyển sang bước '+d.step;case'card_flip':return'Lật thẻ: '+d.word;case'quiz_answer':return(d.correct?'✓ ':'✕ ')+d.question+' → '+d.chosen;case'quiz_done':return'Xong trắc nghiệm: '+d.score;case'dictation_check':return'Dictation câu '+d.clip+' ('+(d.result||'')+'): '+d.text;case'dictation_play':return'Nghe dictation câu '+d.clip;case'answer_input':return'Câu '+d.question+': '+d.value;case'ielts_submit':return'NỘP BÀI: '+d.score+' · '+Object.entries(d.answers||{}).map(([k,v])=>k+'='+v).join('; ');case'ielts_reset':return'Làm lại bài';case'audio_play':case'audio_pause':return e.type+' @'+d.at+'s';default:return JSON.stringify(d)}}
+function render(){const l=$('#fl').value,s=$('#fs').value.toLowerCase();F=E.filter(e=>(!l||e.lesson===l)&&(!s||String(e.name).toLowerCase().includes(s)));const m={};
+F.forEach(e=>{const u=m[e.name]||(m[e.name]={n:0,last:e.ts,sub:{}});u.n++;if(e.ts>u.last)u.last=e.ts;if(e.type==='ielts_submit'){const p=u.sub[e.lesson];if(!p||e.ts>p.ts)u.sub[e.lesson]={ts:e.ts,score:e.data.score}}});
+$('#tu').innerHTML='<tr><th>Học viên</th><th>Hoạt động gần nhất</th><th>Số thao tác</th><th>Điểm bài đã nộp (lần gần nhất)</th></tr>'+Object.entries(m).sort((a,b)=>b[1].last.localeCompare(a[1].last)).map(([k,u])=>'<tr class="cl" data-n="'+esc(k)+'"><td><b>'+esc(k)+'</b></td><td>'+fmt(u.last)+'</td><td>'+u.n+'</td><td>'+(Object.entries(u.sub).map(([x,y])=>esc(x)+': <b>'+esc(y.score)+'</b>').join('<br>')||'—')+'</td></tr>').join('');
+$('#tl').innerHTML='<tr><th>Thời gian</th><th>Học viên</th><th>Bài</th><th>Thao tác</th></tr>'+F.slice(0,500).map(e=>'<tr><td>'+fmt(e.ts)+'</td><td>'+esc(e.name)+'</td><td>'+esc(e.lesson)+'</td><td>'+esc(sum(e))+'</td></tr>').join('');
+$('#info').textContent='Đã tải '+E.length+' thao tác mới nhất, đang hiển thị '+F.length+'. Mỗi lần tải tính bằng đúng số lượt đọc của Firestore.'}
+$('#tu').onclick=e=>{const r=e.target.closest('tr.cl');if(r){$('#fs').value=r.dataset.n;render()}};
+$('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['Thời gian','Học viên','Mã thiết bị','Bài','Loại','Tóm tắt','Dữ liệu gốc','Phiên bản'],...F.map(e=>[e.ts,e.name,e.uid,e.lesson,e.type,sum(e),JSON.stringify(e.data),e.ver])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));a.download='ielts-training-ketqua.csv';a.click()};
+</script></body></html>

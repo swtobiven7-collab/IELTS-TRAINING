@@ -1,0 +1,19 @@
+{
+ "lessons": [
+  {
+   "id": "listening-p1-l1",
+   "type": "listening",
+   "title": "Listening · Part 1 · Lesson 1",
+   "desc": "Social programme",
+   "file": "lessons/listening-p1-l1.json",
+   "audio": "audio/L-P1-L1.mp3"
+  },
+  {
+   "id": "reading-p1-l1",
+   "type": "reading",
+   "title": "Reading · Passage 1 · Lesson 1",
+   "desc": "The students’ problem",
+   "file": "lessons/reading-p1-l1.json"
+  }
+ ]
+}

@@ -1,3 +1,21 @@
+# Cập nhật v4: Lesson 2 + chế độ học mới
+
+**Cách đưa lên (2 bước):**
+1. Giải nén `ielts-training-update-v4.zip`. Vào repo GitHub → **Add file → Upload files**, kéo thả **toàn bộ nội dung** vừa giải nén (các file `index.html`, `style.css`, `app.js`, `sw.js`, `HUONG_DAN.md` và các thư mục `lessons`, `audio`) rồi bấm **Commit changes**. Gói này **không có** `firebase-config.js` và `admin.html`, nên cấu hình Firebase và trang quản trị hiện có của bạn được giữ nguyên.
+2. Đợi 1–2 phút, mở app và bấm Ctrl+Shift+R. Số phiên bản trong `sw.js` đã được tăng lên `v4`, nên học viên sẽ tự nhận bản mới.
+
+**Có gì mới:**
+- 2 bài mới: *Listening Part 1 · Lesson 2* (Homestay application) và *Reading Passage 1 · Lesson 2* (The potential to sniff out disease).
+- Chế độ học từ: chỉ còn flashcard. Học viên phải lật hết mọi thẻ thì nút "Xem danh sách từ vựng" mới mở khóa (tiến độ được nhớ lại). Mỗi thẻ có nút **☆ Lưu từ**; từ đã lưu xem ở nút "★ Từ vựng đã lưu" trên trang thư viện bài (lưu trên máy của học viên và ghi nhận về Firebase).
+- Listening: dictation dạng đục lỗ (26 chỗ trống, chia 22 câu nghe từng câu, có nghe chậm). Bài IELTS: lần làm đầu tiên chỉ nghe **một lần**, không tua được (có thể tạm dừng; tải lại trang sẽ nghe tiếp từ chỗ cũ). Nộp bài xong mới mở khóa tua và các nút "Mở đầu / Câu 1–5 / Câu 6–10".
+- Reading: thêm bước "Chép chính tả từ vựng" (đọc nghĩa tiếng Việt, gõ từ tiếng Anh). Bước này cũng áp dụng cho Reading Lesson 1.
+- Cả hai kỹ năng: nộp bài xong có **giải thích chi tiết từng câu** (bằng chứng, bảng paraphrase, giải thích, từ vựng). Câu sai tự mở sẵn, câu đúng bấm để xem. Giải thích của Lesson 2 lấy từ file đề của bạn.
+- Dạng câu hỏi mới trong bài IELTS: trắc nghiệm một đáp án, chọn hai đáp án (Listening câu 6, chấm đúng khi chọn đủ B và D).
+
+**Lưu ý khi sửa đáp án:** đáp án nằm trong file `lessons/<tên-bài>.json`, mục `answers` (`accept` là các cách viết được chấp nhận, ví dụ muốn nhận "20 weeks" cho Listening câu 4 thì thêm vào `accept` của câu 4). Sửa xong nhớ tăng `VERSION` trong `sw.js`.
+
+---
+
 # IELTS TRAINING – Hướng dẫn (bản v3)
 
 ## Cấu trúc thư mục
@@ -23,7 +41,8 @@
 ## B. Xem kết quả học viên (trang quản trị)
 Dữ liệu vẫn nằm trong Firestore, nhưng giờ bạn xem bằng trang `admin.html`:
 `https://swtobiven7-collab.github.io/IELTS-TRAINING/admin.html`
-(bảng học viên + điểm từng bài + nhật ký từng thao tác + xuất CSV mở bằng Excel).
+Trang đi theo từng cấp: **Kỹ năng** (Listening / Reading) → **Lesson** → **Học viên** → **Lịch sử làm bài** (Lần 1, Lần 2...) → **Kết quả chi tiết** (điểm, ô xanh/đỏ từng câu, học viên trả lời gì, đáp án đúng, giải thích). Thanh đường dẫn phía trên ("Trang chủ › Listening › ...") bấm được để quay lại. Ở cấp danh sách học viên có mục "Thống kê từng câu của cả lớp" (câu dưới 50% đúng được đánh dấu "Câu khó"). Nút "Nhật ký thao tác" xem 300 thao tác mới nhất.
+Có nút xuất CSV (mở bằng Excel). Trang tự chấm lại bài từ đáp án trong `lessons/`, nên bài thêm mới cũng tự có kết quả từng câu.
 
 Thiết lập 1 lần (để chỉ mình bạn đọc được dữ liệu):
 1. Firebase console → **Build → Authentication → Get started → Sign-in method → Email/Password → Enable → Save**.

@@ -12,20 +12,23 @@
 <section id="home"><h2>Thư viện bài học</h2><p class="sub">Chọn một bài để bắt đầu.</p><div class="steps" id="flt"></div><div class="lib" id="lib"></div></section>
 <section id="lesson" class="hid">
 <button class="btn gh sm" onclick="goHome()" style="margin-bottom:14px">← Thư viện bài</button>
-<div id="vocab"><h2 id="lt"></h2><p class="sub">Học từ trước để dễ tìm đáp án khi làm bài.</p>
-<div class="grid"><div class="panel"><h3>Flashcards</h3>
-<div class="tool"><input id="sq" type="search" placeholder="Tìm từ vựng..." oninput="list()"><select id="tf" onchange="list()"><option value="all">Tất cả từ loại</option><option value="n">Noun</option><option value="v">Verb</option><option value="adj">Adjective</option><option value="adv">Adverb</option><option value="p">Phrase</option></select></div>
+<div id="vocab"><h2 id="lt"></h2><p class="sub">Lật từng thẻ để học từ. Xem hết tất cả thẻ sẽ mở khóa danh sách từ vựng.</p>
+<div class="panel vc"><div class="vprog"><span class="pc" id="vp"></span><div class="bar"><div id="vpb"></div></div></div>
 <div class="fw"><div class="fc" id="fc" tabindex="0" role="button" aria-label="Thẻ từ vựng, nhấn để lật" onclick="flip()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();flip()}">
 <div class="face"><h4 id="cw"></h4><i id="ct"></i></div><div class="face bk"><p class="m" id="cm"></p><p class="e" id="ce"></p><span class="chip" id="cq"></span></div></div></div>
-<div class="ctl"><button class="ib" onclick="mv(-1)" aria-label="Từ trước">←</button><span id="cn"></span><button class="ib" onclick="mv(1)" aria-label="Từ tiếp theo">→</button></div></div>
-<div class="panel"><h3>Danh sách từ <span class="pc" id="wc"></span></h3><div class="wl" id="wl"></div></div></div>
-<div class="panel" id="pmw"><h3>Bản đồ paraphrase: đề bài → bài nghe</h3><table class="pm" id="pm"></table></div></div>
+<div class="ctl"><button class="ib" onclick="mv(-1)" aria-label="Từ trước">←</button><span id="cn"></span><button class="ib" onclick="mv(1)" aria-label="Từ tiếp theo">→</button><button class="star" id="svb" onclick="saveWord(V[ci])"></button></div>
+<div class="lk"><button class="btn gh" id="lkb" onclick="toggleList()"></button><p class="pc" id="lkt"></p></div></div>
+<div class="panel hid" id="wlw"><h3>Danh sách từ vựng <span class="pc" id="wc"></span></h3>
+<div class="tool"><input id="sq" type="search" placeholder="Tìm từ vựng..." oninput="list()"><select id="tf" onchange="list()"><option value="all">Tất cả từ loại</option><option value="saved">★ Chỉ từ đã lưu</option><option value="n">Noun</option><option value="v">Verb</option><option value="adj">Adjective</option><option value="adv">Adverb</option><option value="p">Phrase</option></select></div>
+<div class="wl" id="wl"></div></div>
+<div class="panel" id="pmw"><h3 id="pmt"></h3><table class="pm" id="pm"></table></div></div>
 <div id="ex" class="hid"><h2>Làm bài tập</h2><p class="sub">Đi theo thứ tự các bước bên dưới.</p>
 <div class="steps"><button class="on" id="b1" onclick="step(1)">1 · Trắc nghiệm từ vựng</button><button id="b2" onclick="step(2)">2 · Dictation</button><button id="b3" onclick="step(3)"></button></div>
-<div id="s1" class="panel"><h3>Chọn đáp án đúng</h3><div id="qb"></div><div id="qr" class="hid row" style="margin-top:14px"><span class="score" id="qsc"></span><button class="btn gh" onclick="newQuiz()">Làm 10 câu mới</button><button class="btn" onclick="step(hasD?2:3)">Bước tiếp theo</button></div></div>
-<div id="s2" class="panel hid"><h3>Nghe và chép lại</h3><p class="sub">Bấm nghe (có thể nghe lại và nghe chậm), gõ lại câu bạn nghe được rồi bấm Kiểm tra. Từ đỏ là từ bạn bỏ sót hoặc sai.</p><div id="db"></div><div class="row" style="margin-top:14px"><button class="btn" onclick="step(3)">Sang bài kiểm tra</button></div></div>
+<div id="s1" class="panel"><h3>Chọn đáp án đúng</h3><div id="qb"></div><div id="qr" class="hid row" style="margin-top:14px"><span class="score" id="qsc"></span><button class="btn gh" onclick="newQuiz()">Làm 10 câu mới</button><button class="btn" onclick="step(hasS2?2:3)">Bước tiếp theo</button></div></div>
+<div id="s2" class="panel hid"><div id="dictp" class="hid"></div><div id="typp" class="hid"><h3>Chép chính tả từ vựng</h3><p class="sub">Đọc nghĩa tiếng Việt và gõ từ / cụm từ tiếng Anh tương ứng (gợi ý: số chữ cái của từng từ). Bấm “Chấm bài” để xem kết quả và đáp án.</p><div id="tb"></div><div class="row" style="margin-top:14px"><button class="btn" id="tbtn" onclick="submitTyping()">Chấm bài</button><button class="btn gh" onclick="newTyping()">Làm 10 từ mới</button><span class="score" id="tsc"></span></div></div><div class="row" style="margin-top:18px"><button class="btn" onclick="step(3)">Sang bài kiểm tra</button></div></div>
 <div id="s3" class="hid"></div></div>
 </section>
+<section id="savedv" class="hid"><button class="btn gh sm" onclick="goHome()" style="margin-bottom:14px">← Thư viện bài</button><h2>Từ vựng đã lưu</h2><div class="tool"><input id="svq" type="search" placeholder="Tìm trong từ đã lưu..." oninput="savedList()"></div><div class="panel"><div id="svl"></div></div></section>
 <p class="fn" id="ver"></p></main>
 <div class="ov hid" id="login"><form onsubmit="return doLogin(event)"><h2>Chào mừng bạn</h2><p class="sub">Nhập tên đăng nhập hoặc họ tên để giáo viên theo dõi tiến trình học.</p><label for="ln">Tên đăng nhập / Họ tên</label><input id="ln" maxlength="60" autocomplete="name" required><button class="btn" type="submit">Bắt đầu học</button></form></div>
 <div class="upd hid" id="upd">Có phiên bản mới <button onclick="location.reload()">Cập nhật ngay</button></div>

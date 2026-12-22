@@ -67,7 +67,7 @@ function showHome() { stopAll(); L = null; A = D = null; $('#savedv').classList.
 async function route() { const id = decodeURIComponent(location.hash.slice(1)); if (!id) { showHome(); return; } if (id === 'saved') { showSaved(); return; } $('#savedv').classList.add('hid'); await openLesson(id); }
 async function openLesson(id) {
   const x = CAT.find(c => c.id === id); if (!x) { goHome(); return; }
-  try { L = await (await fetch(x.file, { cache: 'no-cache' })).json(); } catch (e) { alert('Không tải được bài học. Hãy kiểm tra mạng rồi thử lại.'); goHome(); return; }
+  try { L = x.file ? await (await fetch(x.file, { cache: 'no-cache' })).json() : EX[id]; if (!L) throw 0; } catch (e) { alert('Không tải được bài học. Hãy kiểm tra mạng rồi thử lại.'); goHome(); return; }
   stopAll(); V = L.vocab; ci = 0; seen = new Set(lsGet('seen:' + L.id, [])); const dc = L.dictation; hasCloze = !!dc && !Array.isArray(dc);
   C = Array.isArray(dc) ? dc.map(c => [c.start, c.end, c.text]) : []; hasD = C.length > 0; hasT = !hasD && !hasCloze && (L.type === 'reading' || !!L.typing); hasS2 = hasD || hasCloze || hasT; N = Object.keys(L.test.answers).map(Number).sort((a, b) => a - b);
   $('#home').classList.add('hid'); $('#lesson').classList.remove('hid'); $('#nav').classList.remove('hid');
@@ -269,8 +269,13 @@ if ('serviceWorker' in navigator) {
   });
 }
 document.addEventListener('keydown', e => { if ($('#lesson').classList.contains('hid') || $('#vocab').classList.contains('hid') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowRight') mv(1); else if (e.key === 'ArrowLeft') mv(-1); });
+const EX = {};
+const loadJS = src => new Promise(r => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = r; document.head.appendChild(s); });
 (async function init() {
   showUser(); syncStatus(); if (!user()) askName(); flush();
   try { CAT = (await (await fetch('lessons/index.json', { cache: 'no-cache' })).json()).lessons; } catch (e) { $('#lib').innerHTML = '<p class="pc">Không tải được danh sách bài. Hãy kiểm tra mạng rồi tải lại trang.</p>'; }
+  await loadJS('lessons-l2.js');   // bài bổ sung (nếu có): chỉ thêm, không ghi đè bài đã có
+  (window.EXTRA_LESSONS || []).forEach(e => { if (!CAT.some(c => c.id === e.meta.id)) { CAT.push(e.meta); EX[e.meta.id] = e.data; } });
+  CAT.sort((p, q) => p.type.localeCompare(q.type) || p.id.localeCompare(q.id));
   addEventListener('hashchange', route); route();
 })();

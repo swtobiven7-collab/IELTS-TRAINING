@@ -74,7 +74,7 @@ async function openLesson(id) {
   $('#sub').textContent = L.title; $('#lt').textContent = L.title + (L.subtitle ? ' · ' + L.subtitle : '');
   const P = L.paraphrase || [], hd = L.ppHead; $('#pmw').classList.toggle('hid', !P.length); $('#pmt').textContent = L.ppTitle || 'Bản đồ paraphrase: đề bài → bài nghe'; $('#pm').className = 'pm' + (hd ? ' wide' : '');
   $('#pm').innerHTML = (hd ? '<tr>' + hd.map(h => '<th>' + h + '</th>').join('') + '</tr>' : '') + P.map(r => '<tr><td>' + (hd ? '' : 'Q') + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>').join('');
-  $('#sq').value = ''; $('#tf').value = 'all'; $('#wlw').classList.add('hid'); card();
+  $('#sq').value = ''; $('#tf').value = 'all'; $('#wlw').classList.add('hid'); card(); preloadPron();
   $('#b2').classList.toggle('hid', !hasS2); $('#b2').textContent = '2 · ' + (hasT ? 'Chép chính tả từ vựng' : 'Dictation'); $('#b3').textContent = (hasS2 ? '3' : '2') + ' · ' + (L.test.label || 'Bài kiểm tra');
   $('#dictp').classList.toggle('hid', !(hasD || hasCloze)); $('#typp').classList.toggle('hid', !hasT);
   if (hasCloze) $('#dictp').innerHTML = buildCloze(); else if (hasD) $('#dictp').innerHTML = '<h3>Nghe và chép lại</h3><p class="sub">Bấm nghe (có thể nghe lại và nghe chậm), gõ lại câu bạn nghe được rồi bấm Kiểm tra. Từ đỏ là từ bạn bỏ sót hoặc sai.</p>' + C.map((c, i) => '<div class="dc"><div class="row"><b>Câu ' + (i + 1) + '</b><button class="btn sm" onclick="play(' + i + ',0)">▶ Nghe</button><button class="btn gh sm" onclick="play(' + i + ',1)">▶ Nghe chậm</button></div><textarea id="d' + i + '" placeholder="Gõ câu bạn nghe được..." spellcheck="false"></textarea><button class="btn gh sm" onclick="chk(' + i + ')">Kiểm tra</button><div class="dr" id="dr' + i + '"></div></div>').join('');
@@ -101,7 +101,7 @@ function progUI() {
   $('#lkt').textContent = done ? '🎉 Bạn đã xem hết thẻ, danh sách từ vựng đã được mở khóa.' : 'Lật từng thẻ để xem nghĩa. Xem hết tất cả thẻ sẽ mở khóa danh sách từ vựng.';
 }
 function toggleList() { $('#wlw').classList.toggle('hid'); progUI(); if (!$('#wlw').classList.contains('hid')) { list(); $('#wlw').scrollIntoView({ behavior: 'smooth' }); } }
-function card() { const v = V[ci]; $('#cw').textContent = v[0]; $('#ct').textContent = v[1]; $('#cm').textContent = v[3]; $('#ce').textContent = v[4] || ''; $('#cq').textContent = v[5] ? 'Giúp tìm câu ' + v[5] : ''; $('#cq').classList.toggle('hid', !v[5]); $('#cn').textContent = (ci + 1) + ' / ' + V.length; $('#fc').classList.remove('flip'); starUI(); progUI(); }
+function card() { const v = V[ci]; $('#cw').textContent = v[0]; $('#ct').textContent = v[1]; $('#cm').textContent = v[3]; $('#ce').textContent = v[4] || ''; $('#cq').textContent = v[5] ? 'Giúp tìm câu ' + v[5] : ''; $('#cq').classList.toggle('hid', !v[5]); $('#cn').textContent = (ci + 1) + ' / ' + V.length; $('#fc').classList.remove('flip'); pronUI(v[0]); starUI(); progUI(); }
 function flip() {
   const f = $('#fc'); f.classList.toggle('flip'); track('card_flip', { word: V[ci][0] });
   if (f.classList.contains('flip') && !seen.has(ci)) { seen.add(ci); lsSet('seen:' + L.id, [...seen]); if (seen.size === V.length) track('vocab_cards_done', { total: V.length }); progUI(); }
@@ -112,7 +112,7 @@ function list() {
   const f = V.filter(v => (v[0].toLowerCase().includes(q) || v[3].toLowerCase().includes(q)) && (t == 'all' || (t == 'saved' ? !!sv[skey(v)] : v[2] == t)));
   $('#wc').textContent = f.length + ' / ' + V.length; b.innerHTML = '';
   f.forEach(v => { const r = document.createElement('div'); r.className = 'wi'; r.innerHTML = '<div><b></b><small></small></div><div class="t"></div><button class="stb" title="Lưu / bỏ lưu từ"></button>';
-    r.querySelector('b').textContent = v[0]; r.querySelector('small').textContent = v[1] + (v[5] ? ' · câu ' + v[5] : ''); r.querySelector('.t').textContent = v[3];
+    r.querySelector('b').textContent = v[0]; r.querySelector('small').textContent = v[1] + (v[5] ? ' · câu ' + v[5] : '') + (pron(v[0]) ? ' · ' + pron(v[0])[0] : ''); r.querySelector('.t').textContent = v[3]; sayBtn(r.firstChild, v[0]);
     const sb = r.querySelector('.stb'); sb.textContent = sv[skey(v)] ? '★' : '☆'; sb.onclick = e => { e.stopPropagation(); saveWord(v); };
     r.onclick = () => { ci = V.indexOf(v); card(); $('#fc').scrollIntoView({ behavior: 'smooth', block: 'center' }); }; b.appendChild(r); });
   if (!f.length) b.innerHTML = '<p class="pc">Không có từ nào phù hợp.</p>';
@@ -122,9 +122,38 @@ function savedList() {
   const q = $('#svq').value.trim().toLowerCase(), s = Object.entries(savedAll()).filter(([k, x]) => !q || x.word.toLowerCase().includes(q) || x.meaning.toLowerCase().includes(q)).sort((a, b) => b[1].ts - a[1].ts), b = $('#svl'); b.innerHTML = '';
   if (!s.length) { b.innerHTML = '<p class="pc">Chưa có từ nào được lưu. Bấm “☆ Lưu từ” trên flashcard để lưu.</p>'; return; }
   s.forEach(([k, x]) => { const r = document.createElement('div'); r.className = 'wi sv'; r.innerHTML = '<div><b></b><small></small><div class="ex"></div></div><div class="t"></div><button class="stb">★</button>';
-    r.querySelector('b').textContent = x.word; r.querySelector('small').textContent = x.type + ' · ' + x.title; r.querySelector('.ex').textContent = x.example; r.querySelector('.t').textContent = x.meaning;
+    r.querySelector('b').textContent = x.word; r.querySelector('small').textContent = x.type + ' · ' + x.title + (pron(x.word) ? ' · ' + pron(x.word)[0] : ''); sayBtn(r.firstChild, x.word); r.querySelector('.ex').textContent = x.example; r.querySelector('.t').textContent = x.meaning;
     r.querySelector('.stb').onclick = () => { const a = savedAll(); delete a[k]; lsSet('saved', a); track('vocab_unsave', { word: x.word, lesson: x.lesson }); savedList(); }; b.appendChild(r); });
 }
+/* ================= Phát âm từ vựng (IPA + giọng Anh-Anh) ================= */
+const pron = w => (window.PRON || {})[w.toLowerCase()];
+const PB = {};            // file âm thanh đã tải sẵn (blob), để bấm là phát ngay, kể cả khi offline
+let WA = null;
+function preloadPron() { V.forEach(v => { const p = pron(v[0]); if (p && !PB[p[1]]) fetch('tts/' + p[1] + '.mp3').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { PB[p[1]] = URL.createObjectURL(b); }).catch(() => {}); }); }
+function speak(word, slow) {
+  stopAll(); track('word_play', { word, slow: !!slow });
+  const p = pron(word);
+  const tts = () => {     // dự phòng cho từ chưa có file: giọng đọc Anh-Anh của trình duyệt
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(plain(word)); u.lang = 'en-GB'; u.rate = slow ? .7 : .9;
+    const vc = speechSynthesis.getVoices().find(x => /en[-_]GB/i.test(x.lang)); if (vc) u.voice = vc;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  };
+  if (!p) { tts(); return; }
+  WA = new Audio(PB[p[1]] || 'tts/' + p[1] + '.mp3'); WA.defaultPlaybackRate = WA.playbackRate = slow ? .7 : 1;
+  WA.play().catch(e => { if (e.name !== 'AbortError') tts(); });
+}
+const camUrl = w => 'https://dictionary.cambridge.org/search/english/direct/?q=' + encodeURIComponent(plain(w));
+function pronUI(word) {
+  let b = $('#prn');
+  if (!b) { $('#fc').insertAdjacentHTML('afterend', '<div id="prn" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0"><span id="pipa" style="font-size:1.15rem"></span><button class="btn sm" id="psay">🔊 Nghe (UK)</button><button class="btn gh sm" id="pslow">Chậm</button><a id="pcam" target="_blank" rel="noopener">Cambridge ↗</a></div>'); b = $('#prn'); }
+  const p = pron(word); $('#pipa').textContent = p ? p[0] : ''; $('#psay').onclick = () => speak(word); $('#pslow').onclick = () => speak(word, true); $('#pcam').href = camUrl(word);
+}
+function sayBtn(box, word) {
+  const b = document.createElement('button'); b.className = 'btn gh sm'; b.textContent = '🔊'; b.setAttribute('aria-label', 'Nghe phát âm ' + word); b.style.marginTop = '4px';
+  b.onclick = e => { e.stopPropagation(); speak(word); }; box.appendChild(b);
+}
+
 let qa = 0, qs = 0;
 function newQuiz() {
   qa = qs = 0; $('#qr').classList.add('hid'); const box = $('#qb'); box.innerHTML = '';
@@ -158,7 +187,7 @@ function submitTyping() {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ================= Audio + Dictation ================= */
-function stopAll() { if (A) A.pause(); if (D) { D.onplaying = D.onloadedmetadata = null; D.pause(); } clearInterval(tm); }
+function stopAll() { if (A) A.pause(); if (WA) WA.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); if (D) { D.onplaying = D.onloadedmetadata = null; D.pause(); } clearInterval(tm); }
 function seek(t) { if (D) D.pause(); A.currentTime = t; A.play(); }
 function playClip(s, e, slow) {
   stopAll();

@@ -112,7 +112,7 @@ function list() {
   const f = V.filter(v => (v[0].toLowerCase().includes(q) || v[3].toLowerCase().includes(q)) && (t == 'all' || (t == 'saved' ? !!sv[skey(v)] : v[2] == t)));
   $('#wc').textContent = f.length + ' / ' + V.length; b.innerHTML = '';
   f.forEach(v => { const r = document.createElement('div'); r.className = 'wi'; r.innerHTML = '<div><b></b><small></small></div><div class="t"></div><button class="stb" title="Lưu / bỏ lưu từ"></button>';
-    r.querySelector('b').textContent = v[0]; r.querySelector('small').textContent = v[1] + (v[5] ? ' · câu ' + v[5] : '') + (pron(v[0]) ? ' · ' + pron(v[0])[0] : ''); r.querySelector('.t').textContent = v[3]; sayBtn(r.firstChild, v[0]);
+    r.querySelector('b').textContent = v[0]; r.querySelector('small').textContent = v[1] + (v[5] ? ' · câu ' + v[5] : '') + (ipaOf(v[0]) ? ' · ' + ipaOf(v[0]) : ''); r.querySelector('.t').textContent = v[3]; sayBtn(r.firstChild, v[0]);
     const sb = r.querySelector('.stb'); sb.textContent = sv[skey(v)] ? '★' : '☆'; sb.onclick = e => { e.stopPropagation(); saveWord(v); };
     r.onclick = () => { ci = V.indexOf(v); card(); $('#fc').scrollIntoView({ behavior: 'smooth', block: 'center' }); }; b.appendChild(r); });
   if (!f.length) b.innerHTML = '<p class="pc">Không có từ nào phù hợp.</p>';
@@ -122,11 +122,24 @@ function savedList() {
   const q = $('#svq').value.trim().toLowerCase(), s = Object.entries(savedAll()).filter(([k, x]) => !q || x.word.toLowerCase().includes(q) || x.meaning.toLowerCase().includes(q)).sort((a, b) => b[1].ts - a[1].ts), b = $('#svl'); b.innerHTML = '';
   if (!s.length) { b.innerHTML = '<p class="pc">Chưa có từ nào được lưu. Bấm “☆ Lưu từ” trên flashcard để lưu.</p>'; return; }
   s.forEach(([k, x]) => { const r = document.createElement('div'); r.className = 'wi sv'; r.innerHTML = '<div><b></b><small></small><div class="ex"></div></div><div class="t"></div><button class="stb">★</button>';
-    r.querySelector('b').textContent = x.word; r.querySelector('small').textContent = x.type + ' · ' + x.title + (pron(x.word) ? ' · ' + pron(x.word)[0] : ''); sayBtn(r.firstChild, x.word); r.querySelector('.ex').textContent = x.example; r.querySelector('.t').textContent = x.meaning;
+    r.querySelector('b').textContent = x.word; r.querySelector('small').textContent = x.type + ' · ' + x.title + (ipaOf(x.word) ? ' · ' + ipaOf(x.word) : ''); sayBtn(r.firstChild, x.word); r.querySelector('.ex').textContent = x.example; r.querySelector('.t').textContent = x.meaning;
     r.querySelector('.stb').onclick = () => { const a = savedAll(); delete a[k]; lsSet('saved', a); track('vocab_unsave', { word: x.word, lesson: x.lesson }); savedList(); }; b.appendChild(r); });
 }
 /* ================= Phát âm từ vựng (IPA + giọng Anh-Anh) ================= */
 const pron = w => (window.PRON || {})[w.toLowerCase()];
+let DICT = null;          // từ điển phát âm Anh-Anh (ipa-gb.json) cho các từ chưa có trong PRON
+fetch('ipa-gb.json').then(r => r.json()).then(j => { DICT = j; if (L && V[ci]) ipaUI(V[ci][0]); }).catch(() => {});
+function ipaOf(word) {
+  const p = pron(word); if (p) return p[0];
+  if (!DICT) return '';
+  const ws = plain(word).toLowerCase().replace(/’/g, "'").split(/[^a-z']+/).filter(Boolean), out = ws.map(w => DICT[w]);
+  return ws.length && out.every(Boolean) ? '/' + out.join(' ') + '/' : '';     // thiếu một từ thì không hiện, tránh phiên âm cụt
+}
+function ipaUI(word) {
+  let e = $('#cipa');
+  if (!e) { $('#cw').insertAdjacentHTML('afterend', '<div id="cipa" style="font-size:1.35rem;font-weight:400;margin-top:6px;opacity:.75"></div>'); e = $('#cipa'); }
+  e.textContent = ipaOf(word);
+}
 const PB = {};            // file âm thanh đã tải sẵn (blob), để bấm là phát ngay, kể cả khi offline
 let WA = null;
 function preloadPron() { V.forEach(v => { const p = pron(v[0]); if (p && !PB[p[1]]) fetch('tts/' + p[1] + '.mp3').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { PB[p[1]] = URL.createObjectURL(b); }).catch(() => {}); }); }
@@ -146,8 +159,8 @@ function speak(word, slow) {
 const camUrl = w => 'https://dictionary.cambridge.org/search/english/direct/?q=' + encodeURIComponent(plain(w));
 function pronUI(word) {
   let b = $('#prn');
-  if (!b) { $('#fc').insertAdjacentHTML('afterend', '<div id="prn" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0"><span id="pipa" style="font-size:1.15rem"></span><button class="btn sm" id="psay">🔊 Nghe (UK)</button><button class="btn gh sm" id="pslow">Chậm</button><a id="pcam" target="_blank" rel="noopener">Cambridge ↗</a></div>'); b = $('#prn'); }
-  const p = pron(word); $('#pipa').textContent = p ? p[0] : ''; $('#psay').onclick = () => speak(word); $('#pslow').onclick = () => speak(word, true); $('#pcam').href = camUrl(word);
+  if (!b) { $('#fc').insertAdjacentHTML('afterend', '<div id="prn" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:10px 0"><button class="btn sm" id="psay">🔊 Nghe (UK)</button><button class="btn gh sm" id="pslow">Chậm</button><a id="pcam" target="_blank" rel="noopener">Cambridge ↗</a></div>'); b = $('#prn'); }
+  ipaUI(word); $('#psay').onclick = () => speak(word); $('#pslow').onclick = () => speak(word, true); $('#pcam').href = camUrl(word);
 }
 function sayBtn(box, word) {
   const b = document.createElement('button'); b.className = 'btn gh sm'; b.textContent = '🔊'; b.setAttribute('aria-label', 'Nghe phát âm ' + word); b.style.marginTop = '4px';

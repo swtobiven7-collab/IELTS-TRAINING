@@ -1,5 +1,5 @@
 /* ===== TĂNG SỐ PHIÊN BẢN NÀY MỖI LẦN BẠN SỬA CODE (v1 -> v2 -> v3...) ===== */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE_NAME = 'ielts-listening-' + VERSION;   // bộ nhớ đệm của giao diện/mã (đổi theo phiên bản)
 const KEEP = 'ielts-keep';                         // audio + thư viện Firebase: giữ lại, không tải lại mỗi lần cập nhật
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'firebase-config.js', 'manifest.json', 'lessons/index.json', 'icons/icon-192.png', 'icons/icon-512.png'];

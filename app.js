@@ -158,12 +158,17 @@ function submitTyping() {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ================= Audio + Dictation ================= */
-function stopAll() { if (A) A.pause(); if (D) D.pause(); clearInterval(tm); }
+function stopAll() { if (A) A.pause(); if (D) { D.onplaying = D.onloadedmetadata = null; D.pause(); } clearInterval(tm); }
 function seek(t) { if (D) D.pause(); A.currentTime = t; A.play(); }
 function playClip(s, e, slow) {
-  stopAll(); D = D || new Audio(A.currentSrc || A.src);
-  const go = () => { D.currentTime = s; D.playbackRate = slow ? .75 : 1; D.play(); tm = setInterval(() => { if (D.currentTime >= e) { D.pause(); clearInterval(tm); } }, 40); };
-  if (D.readyState < 1) D.addEventListener('loadedmetadata', go, { once: true }); else go();
+  stopAll();
+  const src = A && A.getAttribute('src');   // chỉ có sau khi loadAudio() tải xong
+  if (!src) { alert('Audio đang tải, bạn đợi vài giây rồi bấm lại nhé.'); return; }
+  if (!D || D.getAttribute('src') !== src) D = new Audio(src);
+  const d = D;
+  const stopAtEnd = () => { clearInterval(tm); tm = setInterval(() => { if (d.currentTime >= e || d.ended) { d.pause(); clearInterval(tm); } }, 40); };
+  const go = () => { d.currentTime = s; d.defaultPlaybackRate = d.playbackRate = slow ? .75 : 1; d.onplaying = stopAtEnd; const p = d.play(); if (p) p.catch(() => {}); };
+  if (d.readyState < 1) { d.onloadedmetadata = () => { d.onloadedmetadata = null; go(); }; d.load(); } else go();
 }
 function play(i, slow) { track('dictation_play', { clip: i + 1, slow: !!slow }); playClip(C[i][0], C[i][1], slow); }
 function chk(i) {

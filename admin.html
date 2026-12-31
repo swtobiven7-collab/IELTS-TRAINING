@@ -87,4 +87,4 @@ if('home' in d)nav={};else if(d.at!==undefined)nav.at=+d.at;else if(d.st!==undef
 $('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',cnt={},rows=[['Thời gian','Kỹ năng','Bài','Học viên','Lần làm','Điểm','Số câu đúng','Tổng số câu','Câu sai','Chi tiết từng câu']];
 E.filter(e=>e.type==='ielts_submit').sort((a,b)=>a.ts.localeCompare(b.ts)).forEach(e=>{const g=grade(e),k=key(e)+'|'+e.lesson;cnt[k]=(cnt[k]||0)+1;rows.push([e.ts,SKN[skOf(e.lesson)],title(e.lesson),e.name,cnt[k],g?g.s+'/'+g.t:(e.data||{}).score,g?g.s:'',g?g.t:'',g?g.r.filter(x=>!x.ok).map(x=>x.n).join(' '):'',g?g.r.map(x=>x.n+': '+(x.ok?'ĐÚNG':'SAI')+' ['+(x.u||'bỏ trống')+']'+(x.ok?'':' (đáp án: '+x.show+')')).join(' | '):''])});
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}));a.download='ielts-training-ketqua.csv';a.click()};
-</script></body></html>
+</script><script type="module" src="admin-token.js"></script></body></html>

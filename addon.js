@@ -247,23 +247,32 @@ function merge(c, l, b) {
   if (!c) return l;
   const flags = { ...c.flags };
   Object.entries(l.flags).forEach(([k, v]) => { flags[k] = Array.isArray(v) ? [...new Set([...(flags[k] || []), ...v])] : (v || flags[k]); });
-  return { w: mergeWallet(c.w, l.w, b && b.w), scores: pick(c.scores, l.scores, b && b.scores), saved: pick(c.saved, l.saved, b && b.saved), flags };
+  return { w: mergeWallet(c.w, l.w, b && (b.w || {})), scores: pick(c.scores, l.scores, b && b.scores), saved: pick(c.saved, l.saved, b && b.saved), flags };
 }
 
 /* ---------- Đám mây ---------- */
 const ref = () => FB.f.doc(FB.db, CFG.collection, me.uid);
 const timeout = p => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 10000))]);
 async function readCloud() { const d = await timeout(FB.f.getDoc(ref())); if (!d.exists()) return null; const x = d.data(); return { appUid: x.appUid, name: x.name, data: JSON.parse(x.data) }; }
+function giftNotice(w) {                                     // báo khi giáo viên tặng/điều chỉnh token
+  const key = 'auth:gift:' + me.uid, last = lsGet(key, 0), fresh = ((w && w.log) || []).filter(x => x.g && x.t > last);
+  if (!fresh.length) return;
+  lsSet(key, Math.max(...fresh.map(x => x.t)));
+  const d = document.createElement('div'); d.setAttribute('role', 'status');
+  d.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;margin:auto;max-width:420px;z-index:10001;background:#213b55;color:#fff;border-radius:14px;padding:14px;font:600 15px system-ui;box-shadow:0 6px 20px #0006;cursor:pointer;white-space:pre-line';
+  d.textContent = fresh.map(x => '🎁 ' + x.text + ' (' + (x.n > 0 ? '+' : '') + x.n + ' token)').join('\n'); d.onclick = () => d.remove();
+  document.body.appendChild(d); setTimeout(() => d.remove(), 12000);
+}
 async function sync(base) {
   const before = snap(), u = user(); base = base === undefined ? lsGet('auth:base', null) : base;
   const result = await timeout(FB.f.runTransaction(FB.db, async t => {
     const d = await t.get(ref()), cloud = d.exists() ? JSON.parse(d.data().data) : null, m = merge(cloud, before, base);
-    if (!cloud || !same(cloud, m)) t.set(ref(), { appUid: u.uid, name: u.name, data: JSON.stringify(m), updatedAt: FB.f.serverTimestamp() });
+    if (!cloud || !same(cloud, m) || !d.data().contact) t.set(ref(), { appUid: u.uid, name: u.name, contact: (me.email || '').replace(PHONE_DOMAIN, ''), data: JSON.stringify(m), updatedAt: FB.f.serverTimestamp() });
     return m;
   }));
   if (uidNow() !== u.uid) return;
   apply(merge(result, snap(), before));                  // giữ lại thay đổi phát sinh trong lúc đang gửi
-  lsSet('auth:base', result); note = 'Đã đồng bộ lúc ' + new Date().toLocaleTimeString('vi-VN');
+  lsSet('auth:base', result); giftNotice(result.w); note = 'Đã đồng bộ lúc ' + new Date().toLocaleTimeString('vi-VN');
 }
 async function guard(fn) {
   if (busy) return false; busy = true; let ok = true;
@@ -361,6 +370,7 @@ Promise.all(['app', 'auth', 'firestore'].map(n => import(BASE + 'firebase-' + n 
     render(); if (u) { await new Promise(r => setTimeout(r, 300)); await guard(link); }
   });
   setInterval(() => { if (!same(snap(), lsGet('auth:base', null))) autoSync(); }, 15000);
+  setInterval(() => { if (!document.hidden) autoSync(); }, 60000);      // nhận token giáo viên tặng
   addEventListener('online', autoSync); document.addEventListener('visibilitychange', autoSync);
 }).catch(e => console.warn('auth: không tải được Firebase', e));
 window.Account = { open, sync: autoSync, merge };
